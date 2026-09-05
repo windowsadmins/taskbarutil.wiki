@@ -13,7 +13,7 @@ taskbarutil list
 ```
 
 ```powershell
-Get-Content 'C:\ProgramData\ManagedUtilities\logs\taskbarutil.log' -Tail 40
+Get-Content "C:\ProgramData\ManagedUtilities\logs\$(Get-Date -Format 'yyyy-MM-dd')\taskbarutil.log" -Tail 40
 ```
 
 `show` tells you what the config contains. `list` tells you what is actually on the
@@ -30,18 +30,45 @@ created. Redirect stderr if you want to capture it.
 taskbarutil apply --verbose 2>&1 | Tee-Object apply.log
 ```
 
-The file log always records at full detail — there is no verbosity switch for it, and
-`--verbose` does not change what it writes.
+The file log always records at full detail — it starts at `DEBUG` and there is no verbosity
+switch for it. `--verbose` does not change what it writes.
 
 ## Log locations
 
+Logs live in a directory per day. Each entry lands in both files in that directory.
+
 | Path | When |
 |---|---|
-| `C:\ProgramData\ManagedUtilities\logs\taskbarutil.log` | Normal case |
-| `%LOCALAPPDATA%\TaskbarUtil\logs\taskbarutil.log` | When the shared directory was not writable at startup |
+| `C:\ProgramData\ManagedUtilities\logs\<yyyy-MM-dd>\` | Normal case |
+| `%LOCALAPPDATA%\TaskbarUtil\logs\<yyyy-MM-dd>\` | When the shared directory was not writable |
 
-Both roll at 5 MB into `.1` through `.5`, newest first. `list`, `find` and `show` do not
-log at all, so an absent log file does not mean the tool never ran.
+| File | Contents |
+|---|---|
+| `taskbarutil.log` | `[yyyy-MM-dd HH:mm:ss] LEVEL message`, local time |
+| `taskbarutil.log.1` … `.5` | Rolled generations of the above, `.1` newest; the active file rolls at 5 MB |
+| `events.jsonl` | One JSON object per entry, shared with any sibling utility using the same root |
+
+Day directories older than 30 days are deleted the first time a run logs. `list`, `find`
+and `show` do not log at all, so an absent log file does not mean the tool never ran.
+
+To read a specific day's text log across both possible roots:
+
+```powershell
+Get-ChildItem "C:\ProgramData\ManagedUtilities\logs", "$env:LOCALAPPDATA\TaskbarUtil\logs" -Filter taskbarutil.log -Recurse -ErrorAction SilentlyContinue
+```
+
+`events.jsonl` holds every tool that wrote into that day directory, so filter it by `tool`.
+`ConvertFrom-Json` handles one line at a time.
+
+```powershell
+Get-Content "C:\ProgramData\ManagedUtilities\logs\$(Get-Date -Format 'yyyy-MM-dd')\events.jsonl" |
+  ForEach-Object { $_ | ConvertFrom-Json } |
+  Where-Object { $_.tool -eq 'taskbarutil' -and $_.level -in 'WARN','ERROR' } |
+  Select-Object timestamp, level, invocation_id, message
+```
+
+`invocation_id` is a GUID per process, so it is what separates one `apply` run from another
+in a file several runs and several tools have appended to.
 
 ---
 

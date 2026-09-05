@@ -124,7 +124,7 @@ in `C:\ProgramData\TaskbarUtil\LayoutModification.xml` rather than at per-user f
 | Policy-locked pins | With `PinListPlacement="Replace"` and no `PinGeneration`, users cannot keep their own pins across an apply |
 | GPO fallback | When the policy key is GPO-owned, the layout is written to the user's Shell directory instead |
 | Default-profile seeding | Layouts can be staged for users who do not exist yet |
-| A rolled audit log | Every mutating operation with its outcome, under `C:\ProgramData\ManagedUtilities\logs` |
+| An audit log | Every mutating operation with its outcome, in a day directory under `C:\ProgramData\ManagedUtilities\logs`, as both text and a JSON event stream |
 
 ## Translating a dockutil script
 

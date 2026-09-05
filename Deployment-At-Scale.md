@@ -182,15 +182,24 @@ Get-ItemProperty 'HKCU:\Software\Policies\Microsoft\Windows\Explorer' -Name Star
 ```
 
 The file log is the per-machine audit trail. Every apply, reset, pin and unpin lands in
-`C:\ProgramData\ManagedUtilities\logs\taskbarutil.log` with its outcome, which is the
-right thing to collect when a rollout looks partial:
+that day's log directory with its outcome, which is the right thing to collect when a
+rollout looks partial:
 
 ```powershell
-Get-Content 'C:\ProgramData\ManagedUtilities\logs\taskbarutil.log' -Tail 40
+Get-Content "C:\ProgramData\ManagedUtilities\logs\$(Get-Date -Format 'yyyy-MM-dd')\taskbarutil.log" -Tail 40
 ```
 
-Note that an unelevated user's run may have logged to
-`%LOCALAPPDATA%\TaskbarUtil\logs\taskbarutil.log` instead. Check both.
+For collection rather than reading, take `events.jsonl` from the same directory: one JSON
+object per line, already carrying `tool`, `pid`, `invocation_id` and `level`, so it drops
+straight into a log pipeline without parsing the text format.
+
+```powershell
+Get-ChildItem 'C:\ProgramData\ManagedUtilities\logs' -Filter events.jsonl -Recurse
+```
+
+Note that an unelevated user's run may have logged under
+`%LOCALAPPDATA%\TaskbarUtil\logs\` instead. Check both roots. Day directories older than
+30 days are removed by the tool itself, so no cleanup task is needed.
 
 ## Rollback
 

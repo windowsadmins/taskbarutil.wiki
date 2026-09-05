@@ -121,11 +121,13 @@ from the pre-apply state. Copy `User Pinned\TaskBar` yourself first if that stat
 
 ### Where are the logs?
 
-`C:\ProgramData\ManagedUtilities\logs\taskbarutil.log`, falling back to
-`%LOCALAPPDATA%\TaskbarUtil\logs\taskbarutil.log` when the shared directory is not
-writable — typically for an unelevated user. Lines are
-`[yyyy-MM-dd HH:mm:ss] LEVEL message` in local time; the file rolls at 5 MB through five
-generations, newest as `.1`. `list`, `find` and `show` log nothing.
+In a directory per day: `C:\ProgramData\ManagedUtilities\logs\<yyyy-MM-dd>\`, falling back
+to `%LOCALAPPDATA%\TaskbarUtil\logs\<yyyy-MM-dd>\` when the shared directory is not
+writable — typically for an unelevated user. Each day directory holds `taskbarutil.log`,
+whose lines are `[yyyy-MM-dd HH:mm:ss] LEVEL message` in local time and which rolls at
+5 MB through five generations (newest as `.1`), plus `events.jsonl` carrying the same
+entries as one JSON object per line. Day directories older than 30 days are deleted
+automatically. `list`, `find` and `show` log nothing.
 
 ### Are the released binaries signed?
 

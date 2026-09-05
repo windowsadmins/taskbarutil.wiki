@@ -22,7 +22,7 @@ taskbarutil/
 │   │   ├── AppResolver.cs         name -> pinnable identifier
 │   │   ├── EnvironmentInfo.cs     every well-known path in one place
 │   │   ├── ExplorerHelper.cs      cache clearing and shell restart
-│   │   ├── FileLog.cs             rolled file log, shared verbatim across tools
+│   │   ├── FileLog.cs             day-nested text log + events.jsonl, shared verbatim across tools
 │   │   ├── KnownApps.cs           built-in app table
 │   │   ├── LayoutXmlGenerator.cs
 │   │   ├── LayoutXmlParser.cs
@@ -123,7 +123,7 @@ Three suites, all pure logic — nothing touches the registry, the shell or the 
 |---|---|
 | `LayoutXmlTests` | Generation of each pin element type, `PinListPlacement`, `PinGeneration`, and round-tripping through the parser |
 | `ShortcutRankerTests` | Scoring, secondary-marker and non-executable penalties, version and length tie-breaks |
-| `FileLogTests` | Line format, level names, rolling and generation shuffling |
+| `FileLogTests` | Line format, level names, rolling and generation shuffling, the day-nested path shape, and that every entry also reaches `events.jsonl` |
 
 Anything touching `PolicyManager`, `ExplorerHelper`, `AppResolver` or `TaskbarWriter` is
 untested by design — it is inseparable from live machine state. Keep new logic in the pure

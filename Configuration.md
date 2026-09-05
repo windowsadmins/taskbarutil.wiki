@@ -16,8 +16,9 @@ touches.
 | `%LOCALAPPDATA%\Microsoft\Windows\Shell\LayoutModification.xml` | `apply` fallback | Where the layout goes when the policy registry key is not writable |
 | `C:\ProgramData\TaskbarUtil\LayoutModification.xml` | `apply --allhomes` | The shared copy every profile's policy points at |
 | `C:\Users\Default\AppData\Local\Microsoft\Windows\Shell\LayoutModification.xml` | `apply --allhomes` | Seeds the layout for profiles created after this point |
-| `C:\ProgramData\ManagedUtilities\logs\taskbarutil.log` | every mutating command | The file log |
-| `%LOCALAPPDATA%\TaskbarUtil\logs\taskbarutil.log` | every mutating command | Log fallback when the shared directory is not writable |
+| `C:\ProgramData\ManagedUtilities\logs\<yyyy-MM-dd>\taskbarutil.log` | every mutating command | The human-readable log for that day |
+| `C:\ProgramData\ManagedUtilities\logs\<yyyy-MM-dd>\events.jsonl` | every mutating command | The structured event stream for that day, shared with any sibling utility writing into the same root |
+| `%LOCALAPPDATA%\TaskbarUtil\logs\<yyyy-MM-dd>\` | every mutating command | Both of the above, when the shared directory is not writable |
 
 Read but never written:
 
@@ -98,30 +99,74 @@ those are build-time only. See [Installation](Installation#code-signing).
 
 ## Logging
 
-Every pin, unpin, move, replace, apply, reset and settings change is appended to the file
-log with its target and outcome, along with any error. Read-only commands (`list`, `find`,
+Every pin, unpin, move, replace, apply, reset and settings change is appended to the log
+with its target and outcome, along with any error. Read-only commands (`list`, `find`,
 `show`) do not log and do not even create the log directory — the log is resolved lazily on
 first use.
 
+Logs are written into a **directory per day**, and each entry is written twice: once as a
+human-readable line in `taskbarutil.log`, and once as a JSON object in `events.jsonl`
+beside it. The day directory is the session — a utility that runs many times a day is
+invoked too often to justify a directory per run.
+
 | Property | Value |
 |---|---|
-| Primary path | `C:\ProgramData\ManagedUtilities\logs\taskbarutil.log` |
-| Fallback path | `%LOCALAPPDATA%\TaskbarUtil\logs\taskbarutil.log` |
+| Primary directory | `C:\ProgramData\ManagedUtilities\logs\<yyyy-MM-dd>\` |
+| Fallback directory | `%LOCALAPPDATA%\TaskbarUtil\logs\<yyyy-MM-dd>\` |
+| Text log | `taskbarutil.log` |
+| Event stream | `events.jsonl` |
 | Line format | `[yyyy-MM-dd HH:mm:ss] LEVEL message`, local time, level padded to five characters |
 | Levels | `DEBUG`, `INFO`, `WARN`, `ERROR` |
-| Encoding | UTF-8, no BOM |
-| Roll threshold | 5 MB |
-| Generations kept | 5 — `taskbarutil.log.1` (newest) through `.5` |
+| Encoding | UTF-8, no BOM, both files |
+| Roll threshold | 5 MB, `taskbarutil.log` only |
+| Generations kept | 5 — `taskbarutil.log.1` (newest) through `.5`, inside the day directory |
+| Retention | Day directories older than 30 days are deleted |
 
-The fallback is chosen at startup by probing whether the shared directory can be created
-and appended to; an unelevated user typically lands on the per-user path. Log failures are
-swallowed entirely and never change a command's behaviour or exit code.
+The day is re-resolved on every entry, so a process still running at midnight continues
+into the new day's directory rather than the one it started in.
 
-Console output is not the log. `--verbose` adds detail to **stderr** only, and that detail
-is separate from what is written to the file. `--dry-run` still writes `DEBUG` lines
-describing what would have happened.
+The fallback is chosen by probing whether the shared directory can be created and appended
+to; an unelevated user typically lands on the per-user path. Log failures are swallowed
+entirely and never change a command's behaviour or exit code.
 
-There is no verbosity switch for the file log; it records everything from `DEBUG` up.
+### The event stream
+
+`events.jsonl` carries one JSON object per line, with every value a string. Several tools
+share one stream per day directory, so each record names the tool, the process and the
+invocation that wrote it — `invocation_id` is a GUID generated once per process.
+
+| Field | Meaning |
+|---|---|
+| `timestamp` | `yyyy-MM-ddTHH:mm:ss.fffzzz`, local time with offset |
+| `level` | `DEBUG`, `INFO`, `WARN` or `ERROR` |
+| `event_type` | `error` for an `ERROR` entry, `message` for everything else |
+| `tool` | `taskbarutil` |
+| `pid` | Process id, as a string |
+| `invocation_id` | GUID identifying this run |
+| `message` | The same text as the log line |
+
+One record, as the writer emits it:
+
+```json
+{"timestamp":"2026-09-03T14:05:09.412-07:00","level":"INFO","event_type":"message","tool":"taskbarutil","pid":"7312","invocation_id":"9f2c1d48-6b3a-4f0e-8a71-2d5c4b90e1a3","message":"add: pinned 'Microsoft Edge' (Desktop %ProgramData%\\Microsoft\\Windows\\Start Menu\\Programs\\Microsoft Edge.lnk) at position 3 in C:\\Users\\admin\\AppData\\Local\\TaskbarUtil\\LayoutModification.xml"}
+```
+
+An exception produces two records: an `ERROR` carrying the exception type and message,
+then a `DEBUG` with the full exception text. There is no separate `error` field.
+
+`events.jsonl` is not size-rolled — only the text log is. Retention for both is the day
+directory: on the first entry a process writes, day directories in the log root whose name
+does not parse as a date within the last 30 days are deleted outright. A directory owned by
+another account is left alone.
+
+### Verbosity
+
+There is no verbosity switch for the file log. It records everything from `DEBUG` up, and
+that is not configurable from the command line or a config file.
+
+Console output is not the log. `--verbose` / `-v` adds detail to **stderr** only, and that
+detail is separate from what is written to the files. `--dry-run` still writes `DEBUG`
+lines describing what would have happened.
 
 ## Worked example
 

@@ -168,6 +168,6 @@ left behind and must be removed by hand:
 | Policy values | `HKCU\Software\Policies\Microsoft\Windows\Explorer` → `StartLayoutFile`, `LockedStartLayout` |
 | Shared layout (`--allhomes`) | `C:\ProgramData\TaskbarUtil\LayoutModification.xml` |
 | Default-profile layout (`--allhomes`) | `C:\Users\Default\AppData\Local\Microsoft\Windows\Shell\LayoutModification.xml` |
-| Log | `C:\ProgramData\ManagedUtilities\logs\taskbarutil.log` and rolled generations |
+| Logs | `C:\ProgramData\ManagedUtilities\logs\<yyyy-MM-dd>\` day directories (or `%LOCALAPPDATA%\TaskbarUtil\logs\`); they age out on their own after 30 days |
 
 The postinstall `PATH` entry is also not removed on uninstall.

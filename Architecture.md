@@ -74,7 +74,7 @@ flowchart TD
 | `ExplorerHelper` | `src/Core/ExplorerHelper.cs` | Cache clearing and the shell restart, with a recovery path |
 | `TaskbarWriter` | `src/Core/TaskbarWriter.cs` | Backup and restore of the legacy pin shortcuts and `Taskband` blobs |
 | `PinnedItemsReader` | `src/Core/PinnedItemsReader.cs` | Reads the legacy `User Pinned\TaskBar` folder for `list` |
-| `FileLog` / `Log` | `src/Core/` | The rolled file log, shared verbatim with sibling utilities |
+| `FileLog` / `Log` | `src/Core/` | The day-nested text log and its `events.jsonl` stream, shared verbatim with sibling utilities |
 
 ## App name resolution
 
@@ -227,7 +227,7 @@ direct-write route.
 | Shared layout | `C:\ProgramData\TaskbarUtil\LayoutModification.xml` | Until removed by hand |
 | New-profile seed | `C:\Users\Default\AppData\Local\Microsoft\Windows\Shell\` | Until removed by hand |
 | Pin backup | `%LOCALAPPDATA%\TaskbarUtil\backup\` | Deleted by `reset` |
-| Audit trail | `C:\ProgramData\ManagedUtilities\logs\taskbarutil.log` | Rolls at 5 MB, 5 generations |
+| Audit trail | `C:\ProgramData\ManagedUtilities\logs\<yyyy-MM-dd>\` | Day directory holding `taskbarutil.log` (rolls at 5 MB, 5 generations) and `events.jsonl`; directories older than 30 days are deleted |
 
 The tool holds no service, no scheduled task, no daemon and no background state. Every run
 is a complete transaction against files and registry values.
